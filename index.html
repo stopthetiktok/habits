@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#0d0d0d"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <title>9 Months</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=Fraunces:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; user-select:none; }
+    html, body { width:100%; min-height:100%; background:#0a0a0a; overscroll-behavior:none; }
+    body { font-family:'IBM Plex Mono',monospace; }
+    #root { min-height:100vh; }
+
+    .app {
+      max-width:430px;
+      margin:0 auto;
+      background:#0d0d0d;
+      min-height:100vh;
+      padding: env(safe-area-inset-top, 48px) 20px env(safe-area-inset-bottom, 24px);
+      padding-top: max(env(safe-area-inset-top), 48px);
+    }
+
+    /* HEADER */
+    .hdr { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
+    .dt { font-family:'Fraunces',serif; font-size:13px; color:#444; font-style:italic; }
+    .daynum { font-size:12px; color:#e0e0e0; font-weight:600; margin-top:3px; }
+    .daynum span { color:#2a2a2a; }
+    .badge { font-size:10px; color:#c8a96e; letter-spacing:0.1em; text-transform:uppercase; margin-top:6px; }
+
+    /* STAT BOXES */
+    .stat-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:24px; }
+    .stat-box { background:#111; border:1px solid #1a1a1a; border-radius:14px; padding:14px 10px; text-align:center; position:relative; overflow:hidden; }
+    .stat-box::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:2px 2px 0 0; }
+    .stat-box.bf::before { background:linear-gradient(90deg,#7a2a2a,#c45c5c); }
+    .stat-box.vo::before { background:linear-gradient(90deg,#1a3a5e,#4a7ec4); }
+    .stat-box.med::before { background:linear-gradient(90deg,#1a4e2a,#4ab46a); }
+    .stat-label { font-size:8px; letter-spacing:0.15em; text-transform:uppercase; color:#383838; margin-bottom:8px; }
+    .stat-val { font-size:28px; font-weight:700; color:#e8e8e8; line-height:1; letter-spacing:-0.02em; }
+    .stat-unit { font-size:9px; color:#383838; margin-top:3px; }
+    .stat-delta { font-size:9px; margin-top:5px; }
+    .delta-good { color:#4ab46a; }
+    .delta-warn { color:#c8a96e; }
+
+    /* SECTION */
+    .sec { font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:#2d2d2d; margin-bottom:14px; }
+
+    /* HABIT ROWS */
+    .habit-list { display:flex; flex-direction:column; }
+    .habit-row { display:flex; align-items:center; padding:16px 0; border-bottom:1px solid #141414; gap:14px; }
+    .habit-row:last-child { border-bottom:none; }
+    .habit-icon-wrap { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:20px; }
+    .icon-lift { background:#1e1010; }
+    .icon-4x4  { background:#0f1520; }
+    .icon-med  { background:#0f1a12; }
+    .icon-z2   { background:#0f1520; }
+    .habit-info { flex:1; min-width:0; }
+    .habit-name { font-size:14px; font-weight:600; letter-spacing:0.01em; }
+    .habit-sub  { font-size:10px; color:#383838; margin-top:2px; }
+
+    /* WEEK DOTS */
+    .week-dots { display:flex; gap:5px; margin-top:8px; align-items:center; }
+    .wd-day { display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .wd-lbl { font-size:7px; color:#252525; letter-spacing:0.04em; }
+    .wd { width:8px; height:8px; border-radius:50%; background:#1a1a1a; transition:background 0.3s; }
+    .wd.done-lift { background:#c45c5c; }
+    .wd.done-4x4  { background:#4a7ec4; }
+    .wd.done-med  { background:#4ab46a; }
+    .wd.done-z2   { background:#4a7ec4; }
+    .wd.sched-today { background:#2a2a2a; border:1px solid #555; }
+    .wd.inactive  { background:#141414; }
+
+    /* RADIO BUTTON */
+    .radio-wrap { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:5px; }
+    .radio-btn {
+      width:48px; height:48px; border-radius:50%;
+      border:2px solid #242424; background:#161616;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer; position:relative; overflow:hidden;
+      transition:border-color 0.15s, box-shadow 0.15s;
+      touch-action: none;
+    }
+    .radio-btn.rest-day { opacity:0.2; pointer-events:none; }
+    .radio-btn.pressing { border-color:#666; box-shadow:0 0 0 5px rgba(200,169,110,0.08),0 0 0 10px rgba(200,169,110,0.03); }
+    .radio-btn.done-lift { background:#c45c5c; border-color:#e06060; box-shadow:0 0 14px rgba(196,92,92,0.55),0 0 28px rgba(196,92,92,0.2); }
+    .radio-btn.done-4x4  { background:#4a7ec4; border-color:#5a90e0; box-shadow:0 0 14px rgba(74,126,196,0.55),0 0 28px rgba(74,126,196,0.2); }
+    .radio-btn.done-med  { background:#4ab46a; border-color:#5acc7a; box-shadow:0 0 14px rgba(74,180,106,0.55),0 0 28px rgba(74,180,106,0.2); }
+    .radio-btn.done-z2   { background:#4a7ec4; border-color:#5a90e0; box-shadow:0 0 14px rgba(74,126,196,0.55),0 0 28px rgba(74,126,196,0.2); }
+    .radio-fill { position:absolute; bottom:0; left:0; right:0; background:rgba(255,255,255,0.06); pointer-events:none; }
+    .radio-dot { width:18px; height:18px; border-radius:50%; background:#2a2a2a; position:relative; z-index:1; transition:background 0.2s,transform 0.15s; }
+    .radio-btn.pressing .radio-dot { transform:scale(1.2); background:#555; }
+    .radio-btn.done-lift .radio-dot,
+    .radio-btn.done-4x4 .radio-dot,
+    .radio-btn.done-med .radio-dot,
+    .radio-btn.done-z2  .radio-dot { background:rgba(255,255,255,0.9); }
+    .ring-svg { position:absolute; top:-2px; left:-2px; width:52px; height:52px; transform:rotate(-90deg); pointer-events:none; }
+    .radio-hint { font-size:7px; color:#252525; letter-spacing:0.08em; text-transform:uppercase; }
+
+    /* DIVIDER */
+    .div { height:1px; background:#131313; margin:20px 0; }
+
+    /* GOAL CARDS */
+    .card { background:#111; border:1px solid #191919; border-radius:12px; padding:18px; margin-bottom:10px; position:relative; overflow:hidden; }
+    .card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,#c8a96e14,transparent); }
+    .card-hdr { display:flex; justify-content:space-between; margin-bottom:12px; }
+    .card-name { font-size:9px; letter-spacing:0.18em; text-transform:uppercase; color:#444; }
+    .card-stat { font-size:9px; color:#555; }
+    .nums { display:flex; align-items:baseline; gap:6px; margin-bottom:12px; }
+    .big { font-size:40px; font-weight:700; color:#eee; line-height:1; letter-spacing:-0.02em; }
+    .unit { font-size:13px; color:#444; font-weight:300; }
+    .tgt { font-size:11px; color:#2a2a2a; margin-left:auto; align-self:center; }
+    .bar-bg { height:3px; background:#181818; border-radius:2px; margin-bottom:7px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:2px; }
+    .bar-r { background:linear-gradient(90deg,#7a2a2a,#c45c5c); }
+    .bar-b { background:linear-gradient(90deg,#1a3a5e,#4a7ec4); }
+    .pmeta { display:flex; justify-content:space-between; }
+    .ppct { font-size:9px; color:#383838; }
+    .proj { font-size:9px; color:#2d2d2d; font-style:italic; font-family:'Fraunces',serif; }
+    .spark-area { margin-top:12px; padding-top:11px; border-top:1px solid #161616; }
+    .spark-lbl { font-size:8px; color:#252525; letter-spacing:0.15em; text-transform:uppercase; margin-bottom:4px; }
+
+    .note { font-family:'Fraunces',serif; font-size:11px; color:#1e1e1e; font-style:italic; text-align:center; margin-top:20px; padding-bottom:32px; line-height:1.7; }
+
+    @keyframes flash {
+      0%,100% { opacity:1; } 35% { opacity:0.3; } 65% { opacity:0.8; }
+    }
+    .radio-btn.flash { animation:flash 0.4s ease-out; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+const HOLD_MS = 700;
+const CIRC = 2 * Math.PI * 23;
+
+// Current day of week \u2014 update automatically
+function getTodayDow() { return new Date().getDay(); } // 0=Sun,1=Mon,...,6=Sat
+
+function getWeekKey() {
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((day + 6) % 7));
+  return `habits_${monday.toISOString().slice(0,10)}`;
+}
+
+function loadDone() {
+  try { const r = localStorage.getItem(getWeekKey()); return r ? JSON.parse(r) : {}; }
+  catch { return {}; }
+}
+
+function saveDone(d) {
+  try { localStorage.setItem(getWeekKey(), JSON.stringify(d)); } catch {}
+}
+
+function getTodayLabel() {
+  return new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
+
+function getDayNumber() {
+  const start = new Date('2026-03-28');
+  const now = new Date();
+  return Math.max(1, Math.round((now - start) / 86400000) + 1);
+}
+
+const DAY_LABELS = ['M','T','W','T','F','S','S'];
+const WEEK_DAYS  = [1,2,3,4,5,6,0];
+
+const HABITS = [
+  { id:'lift', name:'Lift',          sub:'Mon \u00b7 Wed \u00b7 Fri', icon:'\ud83c\udfcb\ufe0f', iconCls:'icon-lift', days:[1,3,5], color:'#c45c5c', dotCls:'done-lift', doneCls:'done-lift' },
+  { id:'4x4',  name:'4x4 Intervals', sub:'Tue \u00b7 Thu',       icon:'\ud83d\udd25', iconCls:'icon-4x4',  days:[2,4],   color:'#4a7ec4', dotCls:'done-4x4',  doneCls:'done-4x4'  },
+  { id:'med',  name:'Meditation',    sub:'Every day',        icon:'\ud83e\uddd8', iconCls:'icon-med',  days:[0,1,2,3,4,5,6], color:'#4ab46a', dotCls:'done-med', doneCls:'done-med' },
+  { id:'z2',   name:'Zone 2',        sub:'Saturday',         icon:'\ud83d\udeb4', iconCls:'icon-z2',   days:[6],     color:'#4a7ec4', dotCls:'done-z2',  doneCls:'done-z2'  },
+];
+
+function Sparkline({ data, color, w }) {
+  const h = 36;
+  const min = Math.min(...data), max = Math.max(...data);
+  const rng = max - min || 1;
+  const xs = data.map((_,i) => (i/(data.length-1))*w);
+  const ys = data.map(v => h - ((v-min)/rng)*(h-8) - 4);
+  const pts = xs.map((x,i) => `${x},${ys[i]}`);
+  const line = 'M ' + pts.join(' L ');
+  const area = `M ${pts[0]} L ${pts.join(' L ')} L ${w},${h} L 0,${h} Z`;
+  const gid = 'g' + color.replace(/[^a-z0-9]/gi,'');
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{display:'block',width:'100%'}}>
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.2"/>
+          <stop offset="100%" stopColor={color} stopOpacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gid})`}/>
+      <path d={line} stroke={color} strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx={xs[xs.length-1]} cy={ys[ys.length-1]} r="2.5" fill={color}/>
+    </svg>
+  );
+}
+
+function RadioButton({ habit, done, onDone, todayDow }) {
+  const [progress, setProgress] = useState(0);
+  const [pressing, setPressing] = useState(false);
+  const [flashing, setFlashing] = useState(false);
+  const rafRef = useRef(null);
+  const startRef = useRef(null);
+  const scheduled = habit.days.includes(todayDow);
+
+  function vibrate(pattern) {
+    try { if(navigator.vibrate) navigator.vibrate(pattern); } catch {}
+  }
+
+  function startHold(e) {
+    e.preventDefault();
+    if (done || !scheduled) return;
+    setPressing(true);
+    startRef.current = Date.now();
+    vibrate(15);
+    function tick() {
+      const pct = Math.min((Date.now() - startRef.current) / HOLD_MS, 1);
+      setProgress(pct);
+      if (pct > 0.5 && pct < 0.56) vibrate(20);
+      if (pct < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        vibrate([0,50,60,100]);
+        setFlashing(true);
+        setTimeout(()=>setFlashing(false), 450);
+        onDone();
+        setPressing(false);
+        setProgress(0);
+      }
+    }
+    rafRef.current = requestAnimationFrame(tick);
+  }
+
+  function endHold(e) {
+    e.preventDefault();
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    setPressing(false);
+    setProgress(0);
+  }
+
+  const offset = CIRC - progress * CIRC;
+  const cls = [
+    'radio-btn',
+    done ? habit.doneCls : '',
+    pressing ? 'pressing' : '',
+    !scheduled ? 'rest-day' : '',
+    flashing ? 'flash' : '',
+  ].filter(Boolean).join(' ');
+
+  return (
+    <div className="radio-wrap">
+      <div className={cls}
+        onMouseDown={startHold} onMouseUp={endHold} onMouseLeave={endHold}
+        onTouchStart={startHold} onTouchEnd={endHold} onTouchCancel={endHold}>
+        {pressing && !done && (
+          <div className="radio-fill" style={{height:`${progress*100}%`}}/>
+        )}
+        <svg className="ring-svg" viewBox="0 0 52 52">
+          {(pressing || done) && (
+            <circle
+              fill="none" stroke={done ? 'rgba(255,255,255,0.25)' : habit.color}
+              strokeWidth="2.5" strokeLinecap="round"
+              cx="26" cy="26" r="23"
+              strokeDasharray={CIRC}
+              strokeDashoffset={done ? 0 : offset}
+            />
+          )}
+        </svg>
+        <div className="radio-dot"/>
+      </div>
+      <div className="radio-hint">{done ? 'done \u2713' : scheduled ? 'hold' : 'rest'}</div>
+    </div>
+  );
+}
+
+function HabitRow({ habit, done, onDone, todayDow }) {
+  const scheduled = habit.days.includes(todayDow);
+  const todayIdx = WEEK_DAYS.indexOf(todayDow);
+  const dots = WEEK_DAYS.map((dow, i) => {
+    const isSched = habit.days.includes(dow);
+    const isToday = dow === todayDow;
+    const isPast = i < todayIdx;
+    if (!isSched) return 'inactive';
+    if (isToday) return done ? habit.dotCls : 'sched-today';
+    if (isPast) return habit.dotCls;
+    return 'inactive';
+  });
+
+  return (
+    <div className="habit-row">
+      <div className={`habit-icon-wrap ${habit.iconCls}`}>{habit.icon}</div>
+      <div className="habit-info">
+        <div className="habit-name" style={{color: scheduled ? '#d0d0d0' : '#2e2e2e'}}>{habit.name}</div>
+        <div className="habit-sub">{habit.sub}</div>
+        <div className="week-dots">
+          {dots.map((cls,i) => (
+            <div key={i} className="wd-day">
+              <div className="wd-lbl">{DAY_LABELS[i]}</div>
+              <div className={`wd ${cls}`}/>
+            </div>
+          ))}
+        </div>
+      </div>
+      <RadioButton habit={habit} done={done} onDone={onDone} todayDow={todayDow}/>
+    </div>
+  );
+}
+
+function App() {
+  const [done, setDone] = useState(() => loadDone());
+  const todayDow = getTodayDow();
+
+  // Check for Monday reset every minute
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const currentKey = getWeekKey();
+      // If stored key doesn't match current week key, reset
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('habits_'));
+      keys.forEach(k => { if (k !== currentKey) localStorage.removeItem(k); });
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  function markDone(id) {
+    const next = { ...done, [id]: true };
+    setDone(next);
+    saveDone(next);
+  }
+
+  const medMins = done['med'] ? 20 : 0;
+  const dayNum = getDayNumber();
+  const cardWidth = Math.min(window.innerWidth - 80, 335);
+
+  return (
+    <div className="app">
+      <div className="hdr">
+        <div>
+          <div className="dt">{getTodayLabel()}</div>
+          <div className="daynum">Day {dayNum} <span>/ 274</span></div>
+        </div>
+        <div className="badge">9 months</div>
+      </div>
+
+      <div className="stat-row">
+        <div className="stat-box bf">
+          <div className="stat-label">Body Fat</div>
+          <div className="stat-val">17.0</div>
+          <div className="stat-unit">%</div>
+          <div className="stat-delta delta-good">\u2193 0.4/mo</div>
+        </div>
+        <div className="stat-box vo">
+          <div className="stat-label">VO\u2082 Max</div>
+          <div className="stat-val">46</div>
+          <div className="stat-unit">ml/kg/m</div>
+          <div className="stat-delta delta-warn">\u2192 flat</div>
+        </div>
+        <div className="stat-box med">
+          <div className="stat-label">Meditation</div>
+          <div className="stat-val">{medMins}</div>
+          <div className="stat-unit">min this wk</div>
+          <div className="stat-delta delta-good">\u2191 track</div>
+        </div>
+      </div>
+
+      <div className="sec">Today \u2014 hold to log</div>
+      <div className="habit-list">
+        {HABITS.map(h => (
+          <HabitRow key={h.id} habit={h} done={!!done[h.id]} onDone={()=>markDone(h.id)} todayDow={todayDow}/>
+        ))}
+      </div>
+
+      <div className="div"/>
+      <div className="sec">Goal progress</div>
+
+      <div className="card">
+        <div className="card-hdr">
+          <div className="card-name">Body Fat</div>
+          <div className="card-stat">\u2193 0.4% / month</div>
+        </div>
+        <div className="nums">
+          <span className="big">17.0</span>
+          <span className="unit">%</span>
+          <span style={{color:'#222',fontSize:13,marginLeft:6}}>\u2192</span>
+          <span className="tgt">12%</span>
+        </div>
+        <div className="bar-bg"><div className="bar-fill bar-r" style={{width:'8%'}}/></div>
+        <div className="pmeta">
+          <span className="ppct">8% complete</span>
+          
